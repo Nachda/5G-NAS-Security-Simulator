@@ -1,0 +1,18 @@
+# Environnements virtuels
+.venv/
+venv/
+env/
+
+# Caches Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Fichiers d'IDE (VS Code, PyCharm, etc.)
+.vscode/
+.idea/
+
+# Système d'exploitation (Windows/Mac)
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,27 +1,45 @@
-# Sécurité 5G de bout en bout : UE, gNodeB et cœur de réseau
+# 5G-NAS-Security-Simulator
 
-Simulateur de la sécurité 5G où **chaque entité est un programme séparé** (UE, canal radio, gNodeB, AMF/UPF, AUSF, UDM) et où la cryptographie est **écrite à la main, sans bibliothèque** : AES-128/192/256, AES-CBC, AES-CTR, AES-CMAC, RSA, MILENAGE, X25519, P-256, ECIES, certificats X.509 et KDF 3GPP. Seuls SHA-256 / HMAC (modules `hashlib` et `hmac` de la bibliothèque standard) et TLS 1.3 (module `ssl`) ne sont pas réécrits.
+Simulateur de la sécurité d'un réseau 5G, de bout en bout : un téléphone (UE), une station de base (gNodeB) et un cœur de réseau (AMF, AUSF, UDM, UPF). Chaque élément est un **programme séparé**, et la cryptographie est **écrite à la main, sans bibliothèque**.
 
-Projet de validation du module Cryptographie (ENSA Tétouan, GSTR). Il suit les procédures réelles du 3GPP (TS 33.501, 33.220, 35.206, 24.501, 38.331, 38.323, 29.500) autant qu'un projet pédagogique le permet ; les écarts sont listés honnêtement dans [`docs/CONFORMITE.md`](docs/CONFORMITE.md).
+## Présentation du projet
+
+Projet technique GSTR3 (5ᵉ année), « Génie des Systèmes de Télécommunications et Réseaux », ENSA Tétouan, 2026-2027.
+Encadré par Pr. Samir El Adib.
+
+Le projet reproduit ce qui protège réellement une connexion 5G : l'abonné cache son identité, le téléphone et le réseau s'authentifient mutuellement, des clés sont dérivées pour chaque usage, et chaque lien est protégé. Il suit les procédures du 3GPP (TS 33.501, 33.220, 35.206, 24.501, 38.331, 38.323, 29.500) autant qu'un simulateur le permet ; les écarts assumés sont listés dans [`docs/CONFORMITE.md`](docs/CONFORMITE.md).
+
+Le cahier des charges complet est dans [`docs/`](docs/Cahier_des_charges_5G-NAS-Security-Simulator.pdf).
 
 ## Ce que le projet montre
 
-```
- UE ──Uu (radio, RRC + PDCP NIA2/NEA2)──▶ canal ──▶ gNB ──N2 (NGAP, TLS 1.3)──▶ AMF ──N12 (HTTP/JSON, TLS 1.3)──▶ AUSF ──N13──▶ UDM
-                  attaquant ici                    └────N3 (GTP-U, TLS 1.3)──▶ UPF            point d'écoute N2/N3 ▲
-```
+Un téléphone qui se connecte à un réseau mobile échange des messages avec plusieurs équipements, sur plusieurs liens. Chaque lien a sa propre protection :
 
-| Couche | Protection réelle mise en œuvre |
-|---|---|
-| Identité | **SUCI** : RSA PKCS#1 v1.5 (schéma du projet) ou ECIES profils A (X25519) et B (P-256), désanonymisé par la SIDF dans l'UDM |
-| Authentification | **5G-AKA** avec MILENAGE (validé sur TS 35.208), AUTN, RES\*, HXRES\*, resynchronisation AUTS |
-| Clés | Hiérarchie TS 33.501 : K → CK‖IK → K_AUSF → K_SEAF → K_AMF → K_NASint/enc ; K_gNB → K_RRCint/enc, K_UPenc (KDF TS 33.220, HMAC-SHA-256) |
-| NAS (UE ↔ AMF) | 128-NIA2 (AES-CMAC) + 128-NEA2 (AES-CTR), COUNT, fenêtre anti-rejeu |
-| Radio (UE ↔ gNB) | PDCP : MAC-I puis chiffrement, SN 12 bits, COUNT ; intégrité du plan usager optionnelle |
-| N2, N3 (gNB ↔ cœur) | TLS 1.3 **mutuel** (certificats signés par une PKI du projet) ; TLS 1.2 refusé |
-| N12, N13 (cœur) | HTTP/1.1 + JSON sur TLS 1.3 mutuel |
+![Entités du projet et protections de chaque lien](docs/architecture.png)
 
-Un tableau de bord 3D (navigateur) rejoue le journal d'événements : on voit chaque message voyager, ce que lit un espion, les clés dérivées de chaque côté et les rejets.
+| Lien | Entre | Protocole | Protection |
+|---|---|---|---|
+| Uu (radio) | téléphone et station de base | RRC et PDCP | intégrité (128-NIA2) et chiffrement (128-NEA2) |
+| N1 (logique) | téléphone et AMF | NAS, qui traverse la station de base | protection de bout en bout : la station de base ne peut ni lire ni modifier le NAS |
+| N2 | station de base et AMF | NGAP | TLS 1.3 avec certificats des deux côtés |
+| N3 | station de base et UPF | GTP-U (données) | TLS 1.3 mutuel |
+| N12, N13 | AMF, AUSF, UDM | HTTP et JSON | TLS 1.3 mutuel |
+
+Le déroulement d'une connexion (« attachement »), avec ce qui protège chaque étape :
+
+| Étape | Ce qui se passe | Mécanisme |
+|---|---|---|
+| Identité | Le téléphone envoie son identité chiffrée avec la clé publique du réseau, pour qu'un espion sur la radio ne la voie pas | SUCI (RSA ou ECIES) |
+| Authentification | Le réseau et le téléphone prouvent chacun qu'ils connaissent la clé secrète K, sans jamais l'envoyer | 5G-AKA avec MILENAGE |
+| Clés | Les deux côtés calculent les mêmes clés, une par usage (NAS, radio, données) | dérivation 3GPP (HMAC-SHA-256) |
+| Signalisation | Les messages sont chiffrés et signés, avec un compteur contre le rejeu | NAS et PDCP, NIA2 et NEA2 |
+| Transport | Les liens entre équipements sont chiffrés et authentifiés | TLS 1.3 mutuel |
+
+Les clés dérivées de K, et qui les connaît :
+
+![Hiérarchie des clés](docs/hierarchie_cles.png)
+
+Treize scénarios d'attaque (écoute, modification, rejeu, faux réseau, etc.) montrent à quoi sert chaque protection : dans le tableau de bord, on peut la désactiver et voir l'attaque réussir. Voir la section Scénarios.
 
 ## Démarrage rapide
 
@@ -31,7 +49,7 @@ python lancer.py setup      # PKI, clés, USIM, données d'essai (une seule fois
 python lancer.py ui         # tableau de bord : https://127.0.0.1:8443/
 ```
 
-Le navigateur affiche un avertissement de certificat (PKI du projet) : acceptez-le. Python 3.10+.
+Le navigateur affiche un avertissement de certificat (PKI du projet) : acceptez-le. Python 3.10 ou plus.
 
 Autres commandes :
 

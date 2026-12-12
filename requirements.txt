@@ -1,3 +1,4 @@
-cryptography>=41.0
-Flask>=3.0
-pytest>=8.0
+psutil>=5.9
+# facultatifs
+matplotlib>=3.7      # graphiques de `python lancer.py bench`
+cryptography>=41     # seulement pour le test de recoupement NIA2/NEA2 (tests/test_normes.py)

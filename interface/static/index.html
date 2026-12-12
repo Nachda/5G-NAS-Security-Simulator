@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sécurité 5G : UE, gNodeB, cœur</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="bandeau">
+  <div class="titre">
+    <h1>Sécurité 5G de bout en bout</h1>
+    <p>Téléphone (UE), station de base (gNodeB) et cœur de réseau (AMF, AUSF, UDM, UPF) : chaque entité est un programme séparé, reliés par de vrais protocoles.</p>
+  </div>
+  <div class="bandeau-droite">
+    <span id="tls" class="badge-tls" hidden></span>
+    <button id="btn-aide" class="lien">Comment lire cette page</button>
+  </div>
+</header>
+
+<main class="grille">
+  <aside class="gauche" aria-label="Scénarios">
+    <h2>Scénario</h2>
+    <ul id="liste-scenarios" class="scenarios"></ul>
+    <section id="detail-scenario" class="detail-scenario" hidden></section>
+    <section id="bilan" class="bilan" hidden></section>
+  </aside>
+
+  <section class="centre">
+    <div class="scene" id="scene">
+      <canvas id="c" aria-label="Vue 3D : UE, radio, gNodeB, cœur 5G"></canvas>
+      <div id="hud"></div>
+      <div class="legende" aria-label="Légende">
+        <span><i class="pastille chiffre"></i>Boîte opaque : chiffré (NEA2, TLS 1.3)</span>
+        <span><i class="pastille integrite"></i>Cachet : intégrité (MAC-I)</span>
+        <span><i class="pastille clair"></i>Boîte transparente : lisible par tous</span>
+      </div>
+      <div class="vues" role="group" aria-label="Points de vue">
+        <button data-vue="ensemble" class="actif">Ensemble</button>
+        <button data-vue="ue">UE</button>
+        <button data-vue="espion">Radio</button>
+        <button data-vue="gnb">gNB</button>
+        <button data-vue="coeur">Cœur</button>
+      </div>
+      <div id="bandeau-run" class="bandeau-run" hidden></div>
+      <div id="pile-hud" class="pile-hud" hidden></div>
+      <div id="vide" class="vide">
+        <h2>Choisissez un scénario, puis lancez-le</h2>
+        <p>Le premier, « Attachement normal », montre le téléphone qui s'enregistre auprès du réseau puis envoie un texte et une image chiffrés.</p>
+      </div>
+    </div>
+    <nav id="etapes" class="etapes" aria-label="Étapes de l'attachement"></nav>
+    <div class="commandes">
+      <button id="btn-lancer" class="principal">Lancer le scénario</button>
+      <button id="btn-pause" disabled>Pause</button>
+      <button id="btn-suivant" disabled>Message suivant</button>
+      <button id="btn-fin" disabled>Aller à la fin</button>
+      <label class="pas"><input type="checkbox" id="pas" checked> Pas à pas</label>
+      <label class="vitesse">Vitesse
+        <select id="vitesse">
+          <option value="0.25">0,25×</option><option value="0.5" selected>0,5×</option><option value="1">1×</option>
+          <option value="2">2×</option><option value="4">4×</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <aside class="droite" aria-label="Détails">
+    <div class="onglets" role="tablist">
+      <button role="tab" data-onglet="message" class="actif">Message</button>
+      <button role="tab" data-onglet="journal">Journal</button>
+      <button role="tab" data-onglet="cles">Clés</button>
+      <button role="tab" data-onglet="fichiers">Fichiers</button>
+      <button role="tab" data-onglet="mesures">Mesures</button>
+    </div>
+    <label class="suivre"><input type="checkbox" id="suivre" checked> Suivre le message en cours</label>
+    <div id="panneau" class="panneau"></div>
+  </aside>
+</main>
+
+<dialog id="guide">
+  <h2>Comment lire cette page</h2>
+  <p>De gauche à droite : le <b>téléphone (UE)</b>, la <b>radio</b> (milieu hostile), la <b>station de base (gNodeB)</b>, puis le <b>cœur 5G</b> : <b>AMF</b> (gestion de l'accès et NAS), <b>AUSF</b> (authentification), <b>UDM</b> (base des abonnés) et <b>UPF</b> (données). Chacun est un programme indépendant.</p>
+  <p>Chaque cube qui voyage est un message. <b>Opaque</b> = chiffré, <b>cachet ambre</b> = intégrité (toute modification est détectée), <b>transparent</b> = lisible par tous.</p>
+  <p>Les liens portent le protocole utilisé : <b>Uu</b> (RRC + PDCP, protégés par NIA2/NEA2), <b>N2</b> (NGAP) et <b>N3</b> (GTP-U) protégés par TLS 1.3 mutuel, <b>N12 / N13</b> (HTTP + JSON) entre fonctions du cœur, aussi en TLS 1.3 mutuel. Le <b>NAS</b> passe par le gNB sans qu'il puisse le lire.</p>
+  <p>À droite, <b>Message</b> décortique le paquet octet par octet, <b>Clés</b> montre que chacun calcule les mêmes clés sans les échanger, <b>Fichiers</b> compare envoyé, vu par l'espion et reçu, <b>Mesures</b> donne les coûts. Cliquez sur un élément de la scène pour savoir ce qu'il fait.</p>
+  <form method="dialog"><button class="principal">Fermer</button></form>
+</dialog>
+
+<script src="/static/three.min.js"></script>
+<script src="/static/scene.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

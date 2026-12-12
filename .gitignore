@@ -1,18 +1,12 @@
-# Environnements virtuels
-.venv/
-venv/
-env/
-
-# Caches Python
+# Générés par `python lancer.py setup` (clés privées, USIM, PKI) : ne jamais publier
+certs/
+config/*.json
+.env
+# Générés à l'exécution
+journal/
+sortie/
+donnees/
+bench/resultats/
 __pycache__/
-*.py[cod]
-.pytest_cache/
-
-# Fichiers d'IDE (VS Code, PyCharm, etc.)
-.vscode/
-.idea/
-
-# Système d'exploitation (Windows/Mac)
-.DS_Store
-Thumbs.db
-Desktop.ini
+*.pyc
+.venv/
